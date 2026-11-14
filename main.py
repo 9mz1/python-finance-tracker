@@ -1,14 +1,21 @@
-from datetime import date, datetime
+from datetime import datetime
 import os
+import time
 import pandas as pd
 import matplotlib.pyplot as plt
 
 
 
 def create_account(name):
-    df = pd.DataFrame(columns=["Date", "Description", "Amount"])
-    df.to_csv(f"accounts/{name}.csv", index=False)
-    print(f"Account created: {name}")
+    if os.path.exists(f"accounts/{name}.csv"):
+        print("Account already exists")
+        time.sleep(1)
+        return
+    else:
+        df = pd.DataFrame(columns=["Date", "Description", "Amount"])
+        df.to_csv(f"accounts/{name}.csv", index=False)
+        print(f"Account created: {name}")
+        time.sleep(1)
 
 def delete_account(name):
     try:
@@ -16,24 +23,33 @@ def delete_account(name):
         print(f"Account deleted: {name}")
     except FileNotFoundError:
         print(f"Account '{name}' does not exist.")
+    time.sleep(1)
 
 def read_account(acc):
     df = pd.read_csv(f"accounts/{acc}.csv")
     return df
 
 def add_transaction(df, acc):
+    print("ADD NEW TRANSACTION")
     date = input("Enter Date (YYYY-MM-DD) Or Leave Empty For Current Date: ")
     if not date:
         date = datetime.now().strftime("%Y-%m-%d")
     description = input("Enter Description: ")
-    amount = float(input("Enter Amount: "))
+    while True:
+        try:
+            amount = float(input("Enter Amount: "))
+            break
+        except ValueError:
+            print("Enter ONLY NUMBERS.")
     new_row = pd.DataFrame({"Date": [date], "Description": [description], "Amount": [amount]})
     df = pd.concat([df, new_row], ignore_index=True)
     df.to_csv(f"accounts/{acc}.csv", index=False)
     print("Transaction added")
+    time.sleep(2)
     # return df
 
 def remove_transaction(df, acc):
+    print("REMOVE TRANSACTION")
     date = input("Enter Date (YYYY-MM-DD) Or Leave Empty For Current Date: ")
     if not date:
         date = datetime.now().strftime("%Y-%m-%d")
@@ -41,35 +57,51 @@ def remove_transaction(df, acc):
     df = df[~((df["Date"] == date) & (df["Description"] == description))]
     df.to_csv(f"accounts/{acc}.csv", index=False)
     print("Transaction Removed")
+    time.sleep(2)
 
 def view_transactions(df):
     if df.empty:
         print("No transactions found.")
+        time.sleep(2)
         return
     df = df.sort_values("Date").reset_index(drop=True)
     total_row = pd.DataFrame({"Date": [""], "Description": ["TOTAL"], "Amount": [df["Amount"].sum()]})
-    print(pd.concat([df, total_row], ignore_index=True).to_string(index=False))
+    print(pd.concat([df, total_row], ignore_index=True).to_string(index=False, float_format="{:.2f}".format))
+    time.sleep(2)
 
 def edit_transaction(df, acc):
+    print("EDIT TRANSACTION")
     date = input("Enter Date Of Transaction To Edit (YYYY-MM-DD): ")
     if not date:
         date = datetime.now().strftime("%Y-%m-%d")
     description = input("Enter Description Of Transaction To Edit: ")
-    amount = float(input("Enter Amount Of Transaction To Edit: "))
+    while True:
+        try:
+            amount = float(input("Enter Amount: "))
+            break
+        except ValueError:
+            print("Enter ONLY NUMBERS.")
 
     mask = (df["Date"] == date) & (df["Description"] == description) & (df["Amount"] == amount)
     if not mask.any():
         print("Transaction not found.")
+        time.sleep(2)
         return
 
     new_date = input("Enter New Date (YYYY-MM-DD) Or Leave Empty To Keep Current: ") or date
     new_description = input("Enter New Description Or Leave Empty To Keep Current: ") or description
     new_amount_str = input("Enter New Amount Or Leave Empty To Keep Current: ")
-    new_amount = float(new_amount_str) if new_amount_str else amount
+    while True:
+        try:
+            new_amount = float(new_amount_str) if new_amount_str else amount
+            break
+        except ValueError:
+            print("Enter ONLY NUMBERS.")
 
     df.loc[mask, ["Date", "Description", "Amount"]] = [new_date, new_description, new_amount]
     df.to_csv(f"accounts/{acc}.csv", index=False)
     print("Transaction edited")
+    time.sleep(2)
 
 def balance(df):
     df = df.sort_values("Date").reset_index(drop=True)
@@ -78,31 +110,35 @@ def balance(df):
 def main():
     accounts_list = []
 
-    def load_accounts():
-        if not os.path.exists("accounts"):
-            os.makedirs("accounts")
-        for file in os.listdir("accounts"):
-            if file.endswith(".csv"):
-                accounts_list.append(file[:-4])
-    load_accounts()
+    if not os.path.exists("accounts"):
+        os.makedirs("accounts")
+    for file in os.listdir("accounts"):
+        if file.endswith(".csv"):
+            accounts_list.append(file[:-4])
 
     print("ACCOUNT MENU")
 
     for i in accounts_list:
-        print(i)
+        print(f"- {i}")
+    print('-------------------')
 
-    print(""" 
-    1. Create Account
-    2. Delete Account
-    Enter Account name to choose account or Q to quit
-    \n""")
+    print("1. Create Account \n2. Delete Account \n-- Enter Account name to choose account \n-- 'Q' to quit")
+    print('-------------------')
     inp = input("Enter your choice (1-2): ").lower()
 
     if inp == "1":
         name = input("Enter Account Name: ").lower()
-        create_account(name)
+        if not name:
+            print("Enter A Name")
+            time.sleep(1)
+        else:
+            create_account(name)
     elif inp == "2":
         name = input("Enter Account Name: ").lower()
+        if not name:
+            print("Enter A Name")
+            time.sleep(1)
+            return
         inp = input("Are you sure you want to delete this account? (y/n): ").lower()
         if inp == "y":
             delete_account(name)
@@ -121,15 +157,15 @@ def main():
 def account_func(acc):
     while True:
         df = read_account(acc)
+        print('-------------------')
+        print(acc)
+        print('-------------------')
         print(f"Balance: {balance(df):.2f}")
-        print("""
-        1. Add Transaction
-        2. Remove Transaction
-        3. View Transactions
-        4. Edit Transaction
-        5. Back to Account Menu
-        \n""")
+        print('-------------------')
+        print("1. Add Transaction \n2. Remove Transaction \n3. View Transactions \n4. Edit Transaction \n5. Back to Account Menu")
+        print('-------------------')
         inp = input("Enter your choice (1-5): ").lower()
+        print('-------------------')
 
         if inp == "1":
             add_transaction(df, acc)
