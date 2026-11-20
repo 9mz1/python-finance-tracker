@@ -12,7 +12,10 @@ def create_account(name):
         time.sleep(1)
         return
     else:
-        df = pd.DataFrame(columns=["Date", "Description", "Amount"])
+        df = pd.DataFrame(columns=["Date", "Description", "Amount", "Category"])
+        bal = float(input("Enter Starting Balance Or Leave Empty If none: "))
+        if bal:
+            df.loc[0] = ["", "Opening Balance", bal, "OB"]
         df.to_csv(f"accounts/{name}.csv", index=False)
         print(f"Account created: {name}")
         time.sleep(1)
@@ -29,19 +32,43 @@ def read_account(acc):
     df = pd.read_csv(f"accounts/{acc}.csv")
     return df
 
+
+
 def add_transaction(df, acc):
+    categories = ["Food", "Transport", "Subscription", "Grocery", "Other"]
+
     print("ADD NEW TRANSACTION")
-    date = input("Enter Date (YYYY-MM-DD) Or Leave Empty For Current Date: ")
+
+    date = input("Enter Date (DD-MM-YYYY) Or Leave Empty For Current Date: ")
     if not date:
-        date = datetime.now().strftime("%Y-%m-%d")
+        date = datetime.now().strftime("%d-%m-%Y")
+ 
+
     description = input("Enter Description: ")
+
     while True:
         try:
             amount = float(input("Enter Amount: "))
             break
         except ValueError:
             print("Enter ONLY NUMBERS.")
-    new_row = pd.DataFrame({"Date": [date], "Description": [description], "Amount": [amount]})
+
+    print('Choose a category')
+    for x, y in enumerate(categories, start=1):
+        print(f"{x}. {y}")
+    while True:
+        try:
+            inp = int(input())
+        except ValueError:
+            print("Enter ONLY A NUMBER")
+        if inp > len(categories) or inp < 0:
+            print("Enter ONLY A NUMBER FROM THE FOLLOWING")
+        else:
+            break
+    category = categories[inp-1]
+    
+
+    new_row = pd.DataFrame({"Date": [date], "Description": [description], "Amount": [amount], "Category": [category]})
     df = pd.concat([df, new_row], ignore_index=True)
     df.to_csv(f"accounts/{acc}.csv", index=False)
     print("Transaction added")
@@ -50,9 +77,10 @@ def add_transaction(df, acc):
 
 def remove_transaction(df, acc):
     print("REMOVE TRANSACTION")
-    date = input("Enter Date (YYYY-MM-DD) Or Leave Empty For Current Date: ")
+    date = input("Enter Date (DD-MM-YYYY) Or Leave Empty For Current Date: ")
     if not date:
-        date = datetime.now().strftime("%Y-%m-%d")
+        date = datetime.now().strftime("%d-%m-%Y")
+ 
     description = input("Enter Description: ")
     df = df[~((df["Date"] == date) & (df["Description"] == description))]
     df.to_csv(f"accounts/{acc}.csv", index=False)
@@ -64,16 +92,19 @@ def view_transactions(df):
         print("No transactions found.")
         time.sleep(2)
         return
-    df = df.sort_values("Date").reset_index(drop=True)
+    df = df.copy()
+    df["_d"] = pd.to_datetime(df["Date"], format="%d-%m-%Y", errors="coerce")
+    df = df.sort_values("_d", na_position="first", kind="stable").drop(columns="_d").reset_index(drop=True)
     total_row = pd.DataFrame({"Date": [""], "Description": ["TOTAL"], "Amount": [df["Amount"].sum()]})
-    print(pd.concat([df, total_row], ignore_index=True).to_string(index=False, float_format="{:.2f}".format))
+    print(pd.concat([df, total_row], ignore_index=True).fillna("").to_string(index=False, float_format="{:.2f}".format))
     time.sleep(2)
 
 def edit_transaction(df, acc):
     print("EDIT TRANSACTION")
-    date = input("Enter Date Of Transaction To Edit (YYYY-MM-DD): ")
+    date = input("Enter Date Of Transaction To Edit (DD-MM-YYYY): ")
     if not date:
-        date = datetime.now().strftime("%Y-%m-%d")
+        date = datetime.now().strftime("%d-%m-%Y")
+
     description = input("Enter Description Of Transaction To Edit: ")
     while True:
         try:
@@ -88,7 +119,7 @@ def edit_transaction(df, acc):
         time.sleep(2)
         return
 
-    new_date = input("Enter New Date (YYYY-MM-DD) Or Leave Empty To Keep Current: ") or date
+    new_date = input("Enter New Date (DD-MM-YYYY) Or Leave Empty To Keep Current: ") or date
     new_description = input("Enter New Description Or Leave Empty To Keep Current: ") or description
     new_amount_str = input("Enter New Amount Or Leave Empty To Keep Current: ")
     while True:
@@ -104,7 +135,6 @@ def edit_transaction(df, acc):
     time.sleep(2)
 
 def balance(df):
-    df = df.sort_values("Date").reset_index(drop=True)
     return df["Amount"].sum()
 
 def main():
