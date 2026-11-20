@@ -134,6 +134,35 @@ def edit_transaction(df, acc):
     print("Transaction edited")
     time.sleep(2)
 
+def transfer(acc):
+    print("TRANSFER")
+    to_acc = input("Enter Account To Transfer To: ").lower()
+    if to_acc == acc:
+        print("Can't transfer to the same account.")
+        time.sleep(2)
+        return
+    if not os.path.exists(f"accounts/{to_acc}.csv"):
+        print(f"Account '{to_acc}' does not exist.")
+        time.sleep(2)
+        return
+
+    amount = float(input("Enter Amount: "))
+    date = input("Enter Date (DD-MM-YYYY) Or Leave Empty For Current Date: ")
+    if not date:
+        date = datetime.now().strftime("%d-%m-%Y")
+
+    from_df = read_account(acc)
+    to_df = read_account(to_acc)
+
+    out_row = pd.DataFrame({"Date": [date], "Description": [f"Transfer to {to_acc}"], "Amount": [-amount], "Category": ["Transfer"]})
+    in_row = pd.DataFrame({"Date": [date], "Description": [f"Transfer from {acc}"], "Amount": [amount], "Category": ["Transfer"]})
+
+    pd.concat([from_df, out_row], ignore_index=True).to_csv(f"accounts/{acc}.csv", index=False)
+    pd.concat([to_df, in_row], ignore_index=True).to_csv(f"accounts/{to_acc}.csv", index=False)
+
+    print(f"Transferred {amount:.2f} from {acc} to {to_acc}")
+    time.sleep(2)
+
 def balance(df):
     return df["Amount"].sum()
 
@@ -192,7 +221,7 @@ def account_func(acc):
         print('-------------------')
         print(f"Balance: {balance(df):.2f}")
         print('-------------------')
-        print("1. Add Transaction \n2. Remove Transaction \n3. View Transactions \n4. Edit Transaction \n5. Back to Account Menu")
+        print("1. Add Transaction \n2. Remove Transaction \n3. View Transactions \n4. Edit Transaction \n5. Transfer Amount \n6. Back to Account Menu")
         print('-------------------')
         inp = input("Enter your choice (1-5): ").lower()
         print('-------------------')
@@ -206,6 +235,8 @@ def account_func(acc):
         elif inp == "4":
             edit_transaction(df, acc)
         elif inp == "5":
+            transfer(acc)
+        elif inp == "6":
             return
         else:
             print("Invalid choice")
