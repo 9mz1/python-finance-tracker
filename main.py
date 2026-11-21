@@ -178,7 +178,7 @@ def main():
     print("ACCOUNT MENU")
 
     for i in accounts_list:
-        print(f"- {i}")
+        print(f"- {i}: {balance(read_account(i)):>10.2f}")
     print('-------------------')
 
     print("1. Create Account \n2. Delete Account \n-- Enter Account name to choose account \n-- 'Q' to quit")
